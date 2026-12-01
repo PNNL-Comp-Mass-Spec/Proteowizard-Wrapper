@@ -18,7 +18,7 @@ namespace ProteowizardWrapperUnitTests
     [TestFixture]
     public class ProteoWizardWrapperTests
     {
-        // Ignore Spelling: Synapt
+        // Ignore Spelling: Proteo, Proteowizard, Synapt
 
         [Test]
         [TestCase("Angiotensin_325-CID.raw", false, 10, 10, 26390, 1.4326E+008, 4.2483E+006)]

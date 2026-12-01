@@ -16,8 +16,8 @@ namespace ProteowizardWrapperUnitTests
     {
         // ReSharper disable CommentTypo
 
-        // Ignore Spelling: cid, etd, hcd, sa
-        // Ignore Spelling: Bruker, Daltonics, Lumos, Orbitrap, solarix
+        // Ignore Spelling: centroided, cid, cv, etd, hcd, Proteowizard, sa
+        // Ignore Spelling: Bruker, Daltonics, Lumos, Orbitrap, solarix, Thermo
 
         // ReSharper restore CommentTypo
 

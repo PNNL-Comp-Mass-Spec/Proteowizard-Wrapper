@@ -21,7 +21,7 @@ namespace pwiz.ProteowizardWrapper
     /// </remarks>
     public static class DependencyLoader
     {
-        // Ignore Spelling: apps, pre
+        // Ignore Spelling: apps, pre, Proteowizard, pwiz
 
         /// <summary>
         /// Add the Assembly Resolver to the system assembly resolver chain
