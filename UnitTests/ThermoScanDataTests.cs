@@ -101,7 +101,7 @@ namespace ProteowizardWrapperUnitTests
 
             if (!expectedData.TryGetValue(datasetName, out var collisionEnergiesThisFile))
             {
-                Assert.Fail("Dataset {0} not found in dictionary expectedData", datasetName);
+                Assert.Fail($"Dataset {datasetName} not found in dictionary expectedData");
             }
 
             // Keys are scan number, values are the list of collision energies
@@ -128,7 +128,7 @@ namespace ProteowizardWrapperUnitTests
 
                 var spectrum = reader.GetSpectrum(spectrumIndex, false);
 
-                Assert.IsTrue(spectrum != null, "GetSpectrum returned a null object for scan " + scanNumber);
+                Assert.That(spectrum, Is.Not.Null, "GetSpectrum returned a null object for scan " + scanNumber);
 
                 var precursors = reader.GetPrecursors(spectrumIndex);
 
@@ -199,7 +199,7 @@ namespace ProteowizardWrapperUnitTests
 
                         Console.WriteLine("{0,-5} {1,-5} {2:0.00}", isValid, scanNumber, actualEnergy);
 
-                        Assert.IsTrue(isValid, "Unexpected collision energy {0:0.00} for scan {1}", actualEnergy, scanNumber);
+                        Assert.That(isValid, Is.True, $"Unexpected collision energy {actualEnergy:0.00} for scan {scanNumber}");
                     }
                 }
 
@@ -207,7 +207,7 @@ namespace ProteowizardWrapperUnitTests
                 {
                     var msg = string.Format("Collision energy count mismatch for scan {0}", scanNumber);
                     Console.WriteLine(msg);
-                    Assert.AreEqual(expectedEnergies.Count, actualEnergiesOneScan.Value.Count, msg);
+                    Assert.That(actualEnergiesOneScan.Value, Has.Count.EqualTo(expectedEnergies.Count), msg);
                 }
             }
         }
@@ -236,11 +236,11 @@ namespace ProteowizardWrapperUnitTests
 
                 if (expectedMS1 + expectedMS2 == 0)
                 {
-                    Assert.IsTrue(scanCount == 0, "ScanCount is non-zero, while we expected it to be 0");
+                    Assert.That(scanCount, Is.Zero, "ScanCount is non-zero, while we expected it to be 0");
                 }
                 else
                 {
-                    Assert.IsTrue(scanCount > 0, "ScanCount is zero, while we expected it to be > 0");
+                    Assert.That(scanCount, Is.GreaterThan(0), "ScanCount is zero, while we expected it to be > 0");
                 }
 
                 var scanNumberToIndexMap = reader.GetScanToIndexMapping();
@@ -259,11 +259,11 @@ namespace ProteowizardWrapperUnitTests
 
                         var cvScanInfo = reader.GetSpectrumScanInfo(spectrumIndex);
 
-                        Assert.IsTrue(cvScanInfo != null, "GetSpectrumScanInfo returned a null object for scan {0}", scanNumber);
+                        Assert.That(cvScanInfo, Is.Not.Null, $"GetSpectrumScanInfo returned a null object for scan {scanNumber}");
 
                         var filterText = reader.GetScanFilterText(spectrumIndex);
 
-                        Assert.IsFalse(string.IsNullOrEmpty(filterText), "FilterText is empty but should not be");
+                        Assert.That(string.IsNullOrEmpty(filterText), Is.False, "FilterText is empty but should not be");
 
                         if (spectrum.Level > 1)
                             scanCountMS2++;
@@ -272,23 +272,30 @@ namespace ProteowizardWrapperUnitTests
 
                         var dataPointCount = spectrum.Mzs.Length;
 
-                        Assert.IsTrue(dataPointCount > 0, "Data point count is 0 for scan {0}", scanNumber);
-                        Assert.IsTrue(spectrum.Mzs.Length > 0, "m/z data is empty for scan {0}", scanNumber);
-                        Assert.IsTrue(spectrum.Intensities.Length > 0, "Intensity data is empty for scan {0}", scanNumber);
-                        Assert.IsTrue(spectrum.Mzs.Length == spectrum.Intensities.Length, "Array length mismatch for m/z and intensity data for scan {0}", scanNumber);
+                        using (Assert.EnterMultipleScope())
+                        {
+                            Assert.That(dataPointCount, Is.GreaterThan(0), $"Data point count is 0 for scan {scanNumber}");
+                            Assert.That(spectrum.Mzs, Is.Not.Empty, $"m/z data is empty for scan {scanNumber}");
+                            Assert.That(spectrum.Intensities, Is.Not.Empty, $"Intensity data is empty for scan {scanNumber}");
+                        }
+
+                        Assert.That(spectrum.Mzs, Has.Length.EqualTo(spectrum.Intensities.Length), $"Array length mismatch for m/z and intensity data for scan {scanNumber}");
                     }
                     catch (Exception ex)
                     {
                         Console.WriteLine("Exception reading scan {0}: {1}", scanNumber, ex.Message);
-                        Assert.Fail("Exception reading scan {0}", scanNumber);
+                        Assert.Fail($"Exception reading scan {scanNumber}");
                     }
                 }
 
                 Console.WriteLine("scanCountMS1={0}", scanCountMS1);
                 Console.WriteLine("scanCountMS2={0}", scanCountMS2);
 
-                Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-                Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                    Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+                }
             }
             catch (Exception ex)
             {
@@ -368,9 +375,12 @@ namespace ProteowizardWrapperUnitTests
 
             Console.WriteLine();
 
-            Assert.AreEqual(expectedModel, instrumentModel, "Instrument model mismatch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(instrumentModel, Is.EqualTo(expectedModel), "Instrument model mismatch");
 
-            Assert.AreEqual(expectedSerialNumber, serialNumber, "Serial number mismatch");
+                Assert.That(serialNumber, Is.EqualTo(expectedSerialNumber), "Serial number mismatch");
+            }
 
             if (string.IsNullOrWhiteSpace(expectedStartTime))
             {
@@ -379,7 +389,7 @@ namespace ProteowizardWrapperUnitTests
 
             if (!runStartTime.HasValue)
             {
-                Assert.Fail("RunStartTime does not have a value; it should be {0}", expectedStartTime);
+                Assert.Fail($"RunStartTime does not have a value; it should be {expectedStartTime}");
             }
 
             var expectedTime = DateTime.Parse(expectedStartTime);
@@ -388,7 +398,7 @@ namespace ProteowizardWrapperUnitTests
 
             // The following includes timeDiff - 3600 to allow for daylight savings issues
 
-            Assert.IsTrue(timeDiff < 5 || Math.Abs(timeDiff - 3600) < 5, "Actual start time differs from the expected value: {0} vs. {1}", runStartTime.Value, expectedTime);
+            Assert.That(timeDiff < 5 || Math.Abs(timeDiff - 3600) < 5, Is.True, $"Actual start time differs from the expected value: {runStartTime.Value} vs. {expectedTime}");
         }
 
         [Test]
@@ -407,7 +417,7 @@ namespace ProteowizardWrapperUnitTests
             var scanCount = reader.SpectrumCount;
 
             Console.WriteLine("Scan count for {0}: {1}", dataFile.Name, scanCount);
-            Assert.AreEqual(expectedResult, scanCount, "Scan count mismatch");
+            Assert.That(scanCount, Is.EqualTo(expectedResult), "Scan count mismatch");
         }
 
         [Test]
@@ -591,7 +601,7 @@ namespace ProteowizardWrapperUnitTests
 
             var scanCount = reader.SpectrumCount;
             Console.WriteLine("Total scans: {0}", scanCount);
-            Assert.AreEqual(expectedTotalScanCount, scanCount, "Total scan count mismatch");
+            Assert.That(scanCount, Is.EqualTo(expectedTotalScanCount), "Total scan count mismatch");
             Console.WriteLine();
 
             var scanNumberToIndexMap = reader.GetScanToIndexMapping();
@@ -610,7 +620,7 @@ namespace ProteowizardWrapperUnitTests
 
                 var cvScanInfo = reader.GetSpectrumScanInfo(spectrumIndex);
 
-                Assert.IsTrue(cvScanInfo != null, "GetSpectrumScanInfo returned a null object for scan {0}", scanNumber);
+                Assert.That(cvScanInfo, Is.Not.Null, $"GetSpectrumScanInfo returned a null object for scan {scanNumber}");
 
                 reader.GetScanMetadata(spectrumIndex, out _, out _, out _, out _, out _, out var isolationWindowWidth);
 
@@ -659,14 +669,17 @@ namespace ProteowizardWrapperUnitTests
             Console.WriteLine("scanCountMS1={0}", scanCountMS1);
             Console.WriteLine("scanCountMS2={0}", scanCountMS2);
 
-            Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-            Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+            }
 
             var datasetName = Path.GetFileNameWithoutExtension(dataFile.Name);
 
             if (!expectedData.TryGetValue(datasetName, out var expectedScanInfo))
             {
-                Assert.Fail("Dataset {0} not found in dictionary expectedData", datasetName);
+                Assert.Fail($"Dataset {datasetName} not found in dictionary expectedData");
             }
 
             Console.WriteLine("{0,-5} {1,5} {2}", "Valid", "Count", "ScanType");
@@ -679,14 +692,14 @@ namespace ProteowizardWrapperUnitTests
 
                     Console.WriteLine("{0,-5} {1,5} {2}", isValid, scanType.Value, scanType.Key);
 
-                    Assert.AreEqual(expectedScanCount, scanType.Value, "Scan type count mismatch");
+                    Assert.That(scanType.Value, Is.EqualTo(expectedScanCount), "Scan type count mismatch");
                 }
                 else
                 {
                     Console.WriteLine("{0,-5} {1,5} {2}", "??", scanType.Value, scanType.Key);
 
                     Console.WriteLine("Unexpected scan type found: {0}", scanType.Key);
-                    Assert.Fail("Unexpected scan type found: {0}", scanType.Key);
+                    Assert.Fail($"Unexpected scan type found: {scanType.Key}");
                 }
             }
         }
@@ -934,7 +947,7 @@ namespace ProteowizardWrapperUnitTests
                 var spectrum = reader.GetSpectrum(spectrumIndex, getBinaryData: true);
                 var spectrumParams = reader.GetSpectrumCVParamData(spectrumIndex);
 
-                Assert.IsTrue(spectrum != null, "GetSpectrum returned a null object for scan {0}", scanNumber);
+                Assert.That(spectrum, Is.Not.Null, $"GetSpectrum returned a null object for scan {scanNumber}");
 
                 var totalIonCurrent = CVParamUtilities.GetCvParamValueDbl(spectrumParams, CVParamUtilities.CVIDs.MS_TIC);
                 var basePeakMZ = CVParamUtilities.GetCvParamValueDbl(spectrumParams, CVParamUtilities.CVIDs.MS_base_peak_m_z);
@@ -958,7 +971,7 @@ namespace ProteowizardWrapperUnitTests
                     out var lowMass, out var highMass, out var isolationWindowWidth);
 
                 var retentionTime = CVParamUtilities.CheckNull(spectrum.RetentionTime);
-                Assert.AreEqual(retentionTime, scanStartTime, 0.0001, "Mismatch between spectrum.RetentionTime and CVParam MS_scan_start_time");
+                Assert.That(scanStartTime, Is.EqualTo(retentionTime).Within(0.0001), "Mismatch between spectrum.RetentionTime and CVParam MS_scan_start_time");
 
                 var numPeaks = spectrum.Mzs.Length;
                 var ionMode = spectrum.NegativeCharge ? "negative" : "positive";
@@ -988,29 +1001,32 @@ namespace ProteowizardWrapperUnitTests
 
                 if (!expectedData.TryGetValue(datasetName, out var expectedDataThisFile))
                 {
-                    Assert.Fail("Dataset {0} not found in dictionary expectedData", datasetName);
+                    Assert.Fail($"Dataset {datasetName} not found in dictionary expectedData");
                 }
 
                 if (expectedDataThisFile.TryGetValue(scanNumber, out var expectedScanSummary) && validateVsExpected)
                 {
-                    Assert.AreEqual(scanNumber + " " + expectedScanSummary, scanSummary,
+                    Assert.That(scanSummary, Is.EqualTo(scanNumber + " " + expectedScanSummary),
                         "Scan summary mismatch, scan " + scanNumber);
                 }
 
                 var scanDescription = reader.GetScanDescription(spectrumIndex);
-                Assert.IsTrue(string.IsNullOrWhiteSpace(scanDescription), "Scan description is typically null for Thermo .raw files");
+                Assert.That(string.IsNullOrWhiteSpace(scanDescription), Is.True, "Scan description is typically null for Thermo .raw files");
 
                 var expectedId = string.Format("0.1.{0}", scanNumber);
                 var expectedNativeId = string.Format("controllerType=0 controllerNumber=1 scan={0}", scanNumber);
 
-                Assert.AreEqual(spectrum.Id, expectedId, "Id is not in the expected format for scan {0}", scanNumber);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(expectedId, Is.EqualTo(spectrum.Id), $"Id is not in the expected format for scan {scanNumber}");
 
 #pragma warning disable 618
-                Assert.AreEqual(spectrum.NativeId, expectedNativeId, "NativeId is not in the expected format for scan {0}", scanNumber);
+                    Assert.That(expectedNativeId, Is.EqualTo(spectrum.NativeId), $"NativeId is not in the expected format for scan {scanNumber}");
 #pragma warning restore 618
+                }
 
                 var nativeId = reader.GetSpectrumId(spectrumIndex);
-                Assert.AreEqual(nativeId, expectedNativeId, "NativeId returned by GetSpectrumId() is not in the expected format for scan {0}", scanNumber);
+                Assert.That(expectedNativeId, Is.EqualTo(nativeId), $"NativeId returned by GetSpectrumId() is not in the expected format for scan {scanNumber}");
             }
 
             Console.WriteLine("scanCountMS1={0}", scanCountMS1);
@@ -1018,8 +1034,11 @@ namespace ProteowizardWrapperUnitTests
 
             if (validateVsExpected)
             {
-                Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-                Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                    Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+                }
             }
         }
 
@@ -1294,30 +1313,29 @@ namespace ProteowizardWrapperUnitTests
 
                     var dataPointsRead = spectrum.Mzs.Length;
 
-                    Assert.IsTrue(dataPointsRead > 0, "GetScanData returned 0 for scan {0}", scanNumber);
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(dataPointsRead, Is.GreaterThan(0), $"GetScanData returned 0 for scan {scanNumber}");
 
-                    Assert.IsTrue(cvScanInfo.Scans.Count > 0,
-                        "The cvScanInfo instance obtained using GetSpectrumScanInfo has an empty scan list for scan {0}", scanNumber);
+                        Assert.That(cvScanInfo.Scans, Is.Not.Empty, $"The cvScanInfo instance obtained using GetSpectrumScanInfo has an empty scan list for scan {scanNumber}");
+                    }
 
-                    Assert.IsTrue(cvScanInfo.Scans[0].ScanWindowList.Count > 0,
-                        "The cvScanInfo instance obtained using GetSpectrumScanInfo has an empty scan window list for scan {0}", scanNumber);
+                    Assert.That(cvScanInfo.Scans[0].ScanWindowList, Is.Not.Empty, $"The cvScanInfo instance obtained using GetSpectrumScanInfo has an empty scan window list for scan {scanNumber}");
 
                     var expectedItemCount = expectedScanWindowCount * 2;
 
-                    Assert.IsTrue(cvScanInfo.Scans[0].ScanWindowList.Count == expectedItemCount,
-                        "The cvScanInfo instance obtained using GetSpectrumScanInfo has a scan window list with {0} items for scan {1}; expecting there to be {2} items",
-                        cvScanInfo.Scans[0].ScanWindowList.Count, scanNumber, expectedItemCount);
+                    Assert.That(cvScanInfo.Scans[0].ScanWindowList, Has.Count.EqualTo(expectedItemCount),
+                        $"The cvScanInfo instance obtained using GetSpectrumScanInfo has a scan window list with {cvScanInfo.Scans[0].ScanWindowList.Count} items for scan {scanNumber}; " +
+                        $"expecting there to be {expectedItemCount} items");
 
                     var lowerMzName = cvScanInfo.Scans[0].ScanWindowList[0].CVName;
                     var upperMzName = cvScanInfo.Scans[0].ScanWindowList[1].CVName;
 
-                    Assert.AreEqual("MS_scan_window_lower_limit", lowerMzName,
-                        "CVName for the lower scan window limit was {0}; expecting {1}",
-                        lowerMzName, "MS_scan_window_lower_limit");
-
-                    Assert.AreEqual("MS_scan_window_upper_limit", upperMzName,
-                        "CVName for the upper scan window limit was {0}; expecting {1}",
-                        upperMzName, "MS_scan_window_upper_limit");
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(lowerMzName, Is.EqualTo("MS_scan_window_lower_limit"), $"CVName for the lower scan window limit was {lowerMzName}; expecting \"MS_scan_window_lower_limit\"");
+                        Assert.That(upperMzName, Is.EqualTo("MS_scan_window_upper_limit"), $"CVName for the upper scan window limit was {upperMzName}; expecting \"MS_scan_window_upper_limit\"");
+                    }
 
                     var scanWindowDescription = new StringBuilder();
                     scanWindowDescription.Append("[");
@@ -1361,7 +1379,7 @@ namespace ProteowizardWrapperUnitTests
 
                     if (!expectedData.TryGetValue(datasetName, out var expectedDataThisFile))
                     {
-                        Assert.Fail("Dataset {0} not found in dictionary expectedData", datasetName);
+                        Assert.Fail($"Dataset {datasetName} not found in dictionary expectedData");
                     }
 
                     if (expectedDataThisFile.TryGetValue(scanNumber, out var expectedDataByType))
@@ -1376,11 +1394,11 @@ namespace ProteowizardWrapperUnitTests
                         var match = scanInfoExtractor.Match(scanSummary);
 
                         if (!match.Success)
-                            Assert.Fail("Regex match failed for {0}", scanSummary);
+                            Assert.Fail($"Regex match failed for {scanSummary}");
 
                         var actualDataDetails = match.Groups["Metadata"].Value;
 
-                        Assert.AreEqual(expectedDataDetails, actualDataDetails,
+                        Assert.That(actualDataDetails, Is.EqualTo(expectedDataDetails),
                             "Scan details mismatch, scan " + scanNumber + ", keySpec " + keySpec);
                     }
                 }
@@ -1448,8 +1466,11 @@ namespace ProteowizardWrapperUnitTests
                 Console.WriteLine("MS Level {0} has {1} spectra", item.Key, item.Value);
             }
 
-            Assert.AreEqual(expectedMS1, actualCountsByLevel[1], "Mismatch in scan count for MS1 spectra");
-            Assert.AreEqual(expectedMS2, actualCountsByLevel[2], "Mismatch in scan count for MS2 spectra");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(actualCountsByLevel[1], Is.EqualTo(expectedMS1), "Mismatch in scan count for MS1 spectra");
+                Assert.That(actualCountsByLevel[2], Is.EqualTo(expectedMS2), "Mismatch in scan count for MS2 spectra");
+            }
         }
 
         private void AddExpectedTupleAndCount(

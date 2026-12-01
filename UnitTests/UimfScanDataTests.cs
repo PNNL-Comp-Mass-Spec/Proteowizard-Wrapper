@@ -35,11 +35,11 @@ namespace ProteowizardWrapperUnitTests
 
                 if (expectedMS1 + expectedMS2 == 0)
                 {
-                    Assert.IsTrue(scanCount == 0, "ScanCount is non-zero, while we expected it to be 0");
+                    Assert.That(scanCount, Is.Zero, "ScanCount is non-zero, while we expected it to be 0");
                 }
                 else
                 {
-                    Assert.IsTrue(scanCount > 0, "ScanCount is zero, while we expected it to be > 0");
+                    Assert.That(scanCount, Is.GreaterThan(0), "ScanCount is zero, while we expected it to be > 0");
                 }
 
                 var frameScanPairToIndexMap = reader.GetUimfFrameScanPairToIndexMapping();
@@ -65,7 +65,7 @@ namespace ProteowizardWrapperUnitTests
 
                         var cvScanInfo = reader.GetSpectrumScanInfo(spectrumIndex);
 
-                        Assert.IsTrue(cvScanInfo != null, "GetSpectrumScanInfo returned a null object for frame {0}, scan {1} ", frameNumber, scanNumber);
+                        Assert.That(cvScanInfo, Is.Not.Null, $"GetSpectrumScanInfo returned a null object for frame {frameNumber}, scan {scanNumber} ");
 
                         if (spectrum.Level > 1)
                             scanCountMS2++;
@@ -77,12 +77,12 @@ namespace ProteowizardWrapperUnitTests
                         if (dataPointCount > 0)
                             scansWithData++;
 
-                        Assert.IsTrue(spectrum.Mzs.Length == spectrum.Intensities.Length, "Array length mismatch for m/z and intensity data for frame {0}, scan {1} ", frameNumber, scanNumber);
+                        Assert.That(spectrum.Mzs, Has.Length.EqualTo(spectrum.Intensities.Length), $"Array length mismatch for m/z and intensity data for frame {frameNumber}, scan {scanNumber} ");
                     }
                     catch (Exception ex)
                     {
                         Console.WriteLine("Exception reading scan {0}: {1}", scanNumber, ex.Message);
-                        Assert.Fail("Exception reading scan {0}", scanNumber);
+                        Assert.Fail($"Exception reading scan {scanNumber}");
                     }
                 }
 
@@ -90,9 +90,12 @@ namespace ProteowizardWrapperUnitTests
                 Console.WriteLine("scanCountMS2={0}", scanCountMS2);
                 Console.WriteLine("scansWithData={0}", scansWithData);
 
-                Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-                Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
-                Assert.AreEqual(expectedScansWithData, scansWithData, "ScansWithData count mismatch");
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                    Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+                    Assert.That(scansWithData, Is.EqualTo(expectedScansWithData), "ScansWithData count mismatch");
+                }
             }
             catch (Exception ex)
             {
@@ -130,7 +133,7 @@ namespace ProteowizardWrapperUnitTests
 
             var scanCount = reader.SpectrumCount;
             Console.WriteLine("Total scans: {0}", scanCount);
-            Assert.AreEqual(expectedTotalScanCount, scanCount, "Total scan count mismatch");
+            Assert.That(scanCount, Is.EqualTo(expectedTotalScanCount), "Total scan count mismatch");
             Console.WriteLine();
 
             var frameScanPairToIndexMap = reader.GetUimfFrameScanPairToIndexMapping();
@@ -160,8 +163,11 @@ namespace ProteowizardWrapperUnitTests
             Console.WriteLine("scanCountMS1={0}", scanCountMS1);
             Console.WriteLine("scanCountMS2={0}", scanCountMS2);
 
-            Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-            Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+            }
         }
 
         [Test]
@@ -303,7 +309,7 @@ namespace ProteowizardWrapperUnitTests
                 var spectrum = reader.GetSpectrum(spectrumIndex);
                 var spectrumParams = reader.GetSpectrumCVParamData(spectrumIndex);
 
-                Assert.IsTrue(spectrum != null, "GetSpectrum returned a null object for frame {0}, scan {1} ", frameNumber, scanNumber);
+                Assert.That(spectrum, Is.Not.Null, $"GetSpectrum returned a null object for frame {frameNumber}, scan {scanNumber} ");
 
                 var totalIonCurrent = CVParamUtilities.GetCvParamValueDbl(spectrumParams, CVParamUtilities.CVIDs.MS_TIC);
                 var basePeakMZ = CVParamUtilities.GetCvParamValueDbl(spectrumParams, CVParamUtilities.CVIDs.MS_base_peak_m_z);
@@ -359,35 +365,41 @@ namespace ProteowizardWrapperUnitTests
 
                 if (!expectedData.TryGetValue(Path.GetFileNameWithoutExtension(dataFile.Name), out var expectedDataThisFile))
                 {
-                    Assert.Fail("Dataset {0} not found in dictionary expectedData", dataFile.Name);
+                    Assert.Fail($"Dataset {dataFile.Name} not found in dictionary expectedData");
                 }
 
                 if (expectedDataThisFile.TryGetValue(new KeyValuePair<int, int>(frameNumber, scanNumber), out var expectedScanSummary))
                 {
                     Console.WriteLine(scanSummary);
 
-                    Assert.AreEqual(expectedScanSummary, scanSummary,
+                    Assert.That(scanSummary, Is.EqualTo(expectedScanSummary),
                         "Scan summary mismatch, scan " + scanNumber);
                 }
 
                 var scanDescription = reader.GetScanDescription(spectrumIndex);
-                Assert.IsTrue(string.IsNullOrWhiteSpace(scanDescription), "Scan description is typically null for UIMF files");
+                Assert.That(string.IsNullOrWhiteSpace(scanDescription), Is.True, "Scan description is typically null for UIMF files");
 
                 var expectedId = string.Format("{0}.{1}.1", frameNumber, scanNumber);
                 var expectedNativeId = string.Format("frame={0} scan={1} frameType=1", frameNumber, scanNumber);
 
-                Assert.AreEqual(spectrum.Id, expectedId, "NativeId is not in the expected format for frame {0}, scan {1} ", frameNumber, scanNumber);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(expectedId, Is.EqualTo(spectrum.Id), $"NativeId is not in the expected format for frame {frameNumber}, scan {scanNumber} ");
 
 #pragma warning disable 618
-                Assert.AreEqual(spectrum.NativeId, expectedNativeId, "NativeId is not in the expected format for frame {0}, scan {1} ", frameNumber, scanNumber);
+                    Assert.That(expectedNativeId, Is.EqualTo(spectrum.NativeId), $"NativeId is not in the expected format for frame {frameNumber}, scan {scanNumber} ");
 #pragma warning restore 618
+                }
             }
 
             Console.WriteLine("scanCountMS1={0}", scanCountMS1);
             Console.WriteLine("scanCountMS2={0}", scanCountMS2);
 
-            Assert.AreEqual(expectedMS1, scanCountMS1, "MS1 scan count mismatch");
-            Assert.AreEqual(expectedMS2, scanCountMS2, "MS2 scan count mismatch");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(scanCountMS1, Is.EqualTo(expectedMS1), "MS1 scan count mismatch");
+                Assert.That(scanCountMS2, Is.EqualTo(expectedMS2), "MS2 scan count mismatch");
+            }
         }
 
         [Test]
@@ -493,13 +505,12 @@ namespace ProteowizardWrapperUnitTests
 
                 if (!expectedData.TryGetValue(Path.GetFileNameWithoutExtension(dataFile.Name), out var expectedDataThisFile))
                 {
-                    Assert.Fail("Dataset {0} not found in dictionary expectedData", dataFile.Name);
+                    Assert.Fail($"Dataset {dataFile.Name} not found in dictionary expectedData");
                 }
 
                 if (expectedDataThisFile.TryGetValue(new KeyValuePair<int, int>(frameNumber, scanNumber), out var expectedDataDetails))
                 {
-                    Assert.AreEqual(expectedDataDetails, scanSummary,
-                        "Scan details mismatch, scan " + scanNumber);
+                    Assert.That(scanSummary, Is.EqualTo(expectedDataDetails), "Scan details mismatch, scan " + scanNumber);
                 }
             }
         }

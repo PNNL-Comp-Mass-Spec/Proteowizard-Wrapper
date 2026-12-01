@@ -195,16 +195,21 @@ namespace ProteowizardWrapperUnitTests
                     Console.WriteLine("Median TIC: {0:E4}", medianTIC);
                     Console.WriteLine("Median BPI: {0:E4}", medianBPI);
 
-                    Assert.AreEqual(expectedSpectraInFile, reader.SpectrumCount, "Total spectrum count mismatch");
-
-                    Assert.AreEqual(expectedSpectraLoaded, spectraLoaded, "Spectra loaded mismatch");
-                    Assert.AreEqual(expectedTotalDataPoints, totalPointsRead, "Data points read mismatch");
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(reader.SpectrumCount, Is.EqualTo(expectedSpectraInFile), "Total spectrum count mismatch");
+                        Assert.That(spectraLoaded, Is.EqualTo(expectedSpectraLoaded), "Spectra loaded mismatch");
+                        Assert.That(totalPointsRead, Is.EqualTo(expectedTotalDataPoints), "Data points read mismatch");
+                    }
 
                     var ticComparisonTolerance = expectedMedianTIC * 0.01;
                     var bpiComparisonTolerance = expectedMedianBPI * 0.01;
 
-                    Assert.AreEqual(expectedMedianTIC, medianTIC, ticComparisonTolerance, "Median TIC mismatch");
-                    Assert.AreEqual(expectedMedianBPI, medianBPI, bpiComparisonTolerance, "Median BPI mismatch");
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(medianTIC, Is.EqualTo(expectedMedianTIC).Within(ticComparisonTolerance), "Median TIC mismatch");
+                        Assert.That(medianBPI, Is.EqualTo(expectedMedianBPI).Within(bpiComparisonTolerance), "Median BPI mismatch");
+                    }
                 }
             }
             catch (Exception ex)
