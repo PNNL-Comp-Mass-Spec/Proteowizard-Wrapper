@@ -61,8 +61,8 @@
     <Compile Include="UimfScanDataTests.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\ThermoRawFileReader\ThermoRawFileReader.csproj">
-      <Project>{9a814c6c-bd10-4ce3-bd68-bb4774fb10a8}</Project>
+    <ProjectReference Include="..\..\ThermoRawFileReader\ThermoRawFileReader\ThermoRawFileReader.csproj">
+      <Project>{48974154-4ac8-4746-ae4c-9cbb8f9e9ff0}</Project>
       <Name>ThermoRawFileReader</Name>
     </ProjectReference>
     <ProjectReference Include="..\ProteowizardWrapper.csproj">
